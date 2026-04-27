@@ -1,0 +1,15 @@
+# Deep learning
+torch>=2.0.0
+torchvision>=0.15.0
+numpy>=1.24.0
+Pillow>=9.5.0
+
+# Backend
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+python-multipart>=0.0.9
+
+# Optional, useful for analysis / dataset prep
+matplotlib>=3.7.0
+scikit-learn>=1.3.0
+tqdm>=4.65.0

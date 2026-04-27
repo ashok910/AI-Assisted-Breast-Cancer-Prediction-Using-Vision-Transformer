@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AK Diagnosis · Breast Lesion Analysis Suite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,700&family=JetBrains+Mono:wght@300;400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<!-- Background atmospherics -->
+<div class="grid-bg" aria-hidden="true"></div>
+<div class="scan-line" aria-hidden="true"></div>
+<div class="noise" aria-hidden="true"></div>
+
+<!-- ============================== APP SHELL ============================== -->
+<div class="app">
+
+  <!-- TOP BAR ------------------------------------------------------------- -->
+  <header class="top-bar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 32 32" fill="none">
+          <circle cx="16" cy="16" r="12" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="16" cy="16" r="6"  stroke="currentColor" stroke-width="1.5"/>
+          <line x1="16" y1="2"  x2="16" y2="8"  stroke="currentColor" stroke-width="1.5"/>
+          <line x1="16" y1="24" x2="16" y2="30" stroke="currentColor" stroke-width="1.5"/>
+          <line x1="2"  y1="16" x2="8"  y2="16" stroke="currentColor" stroke-width="1.5"/>
+          <line x1="24" y1="16" x2="30" y2="16" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">AK Diagnosis</span>
+        <span class="brand-sub">ViT-UNet · Multi-task Diagnostic Suite</span>
+      </div>
+    </div>
+
+    <nav class="status-strip">
+      <span class="pill" id="status-pill">
+        <span class="dot"></span>
+        <span id="status-text">Connecting…</span>
+      </span>
+      <span class="pill mono"><span class="muted">DEVICE</span> <b id="device-text">—</b></span>
+      <span class="pill mono"><span class="muted">PARAMS</span> <b id="params-text">—</b></span>
+      <span class="pill mono"><span class="muted">UTC</span> <b id="time-text">—</b></span>
+    </nav>
+  </header>
+
+  <!-- MAIN GRID ----------------------------------------------------------- -->
+  <main class="main-grid">
+
+    <!-- LEFT — UPLOAD + CASE LOG ---------------------------------------- -->
+    <section class="left-col">
+      <div class="card upload-card" id="dropzone">
+        <div class="card-header">
+          <span class="card-tag">01 · INTAKE</span>
+          <span class="card-title">Submit Imaging</span>
+        </div>
+
+        <div class="dropzone-inner">
+          <svg class="dz-icon" viewBox="0 0 64 64" fill="none">
+            <rect x="8" y="14" width="48" height="36" rx="3" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M8 42l14-14 12 12 8-8 14 14" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="44" cy="24" r="3" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+          <div class="dz-title">Drop ultrasound or mammogram</div>
+          <div class="dz-sub">PNG · JPG · BMP &nbsp;|&nbsp; max 10 MB</div>
+          <label class="btn-primary">
+            <input type="file" id="file-input" accept="image/*" hidden />
+            Choose file
+          </label>
+          <button class="btn-ghost" id="demo-btn" type="button">Use synthetic demo</button>
+        </div>
+
+        <div class="filename mono" id="filename-display">no file selected</div>
+      </div>
+
+      <!-- Case Log -->
+      <div class="card log-card">
+        <div class="card-header">
+          <span class="card-tag">02 · CASE LOG</span>
+          <span class="card-title">Session History</span>
+        </div>
+        <div class="case-list" id="case-list">
+          <div class="case-empty">No analyses yet — submit an image to begin.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTER — VIEWER + EXPLAIN --------------------------------------- -->
+    <section class="center-col">
+      <div class="card viewer-card">
+        <div class="card-header">
+          <span class="card-tag">03 · MULTIMODAL VIEWER</span>
+          <span class="card-title" id="viewer-title">Awaiting analysis</span>
+          <div class="viewer-controls">
+            <div class="layer-btns" id="layer-btns">
+              <button data-layer="segmentation" class="active">Segmentation</button>
+              <button data-layer="attention_rollout">Attention</button>
+              <button data-layer="gradcam">Grad-CAM</button>
+              <button data-layer="saliency">Saliency</button>
+            </div>
+            <div class="opacity-slider">
+              <span class="muted mono">OPACITY</span>
+              <input type="range" id="opacity" min="0" max="100" value="80" />
+              <span id="opacity-val" class="mono">80%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="viewer-stage" id="viewer-stage">
+          <div class="placeholder">
+            <div class="reticle">
+              <span></span><span></span><span></span><span></span>
+            </div>
+            <div class="placeholder-text">
+              No imaging loaded.<br/>
+              Upload a file or use the synthetic demo.
+            </div>
+          </div>
+          <img id="layer-base" class="layer base" alt="" />
+          <img id="layer-overlay" class="layer overlay" alt="" />
+          <div class="crosshair" id="crosshair"><span></span><span></span></div>
+          <div class="coord-readout mono" id="coord">— · —</div>
+        </div>
+
+        <div class="legend mono">
+          <span><i class="dot benign"></i>BENIGN</span>
+          <span><i class="dot malignant"></i>MALIGNANT</span>
+          <span class="legend-spacer"></span>
+          <span><i class="grad"></i> low ←&nbsp;activation&nbsp;→ high</span>
+        </div>
+      </div>
+
+      <!-- Explanation -->
+      <div class="card explain-card">
+        <div class="card-header">
+          <span class="card-tag">04 · MODEL RATIONALE</span>
+          <span class="card-title">Explainability Narrative</span>
+        </div>
+        <div class="explain-body" id="explain-body">
+          The decision pathway will appear here once an image has been analyzed.
+          The narrative is generated from segmentation morphology, attention rollout
+          intensity, and the discriminative localisation produced by Grad-CAM.
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT — VERDICT + METRICS --------------------------------------- -->
+    <section class="right-col">
+
+      <div class="card verdict-card" id="verdict-card">
+        <div class="card-header">
+          <span class="card-tag">05 · VERDICT</span>
+          <span class="card-title">Classification</span>
+        </div>
+
+        <div class="verdict-display">
+          <div class="verdict-class" id="verdict-class">— — —</div>
+          <div class="verdict-conf mono">
+            <span id="verdict-conf">0.0%</span>
+            <span class="band" id="verdict-band">—</span>
+          </div>
+        </div>
+
+        <!-- Probability bars -->
+        <div class="prob-row">
+          <span class="prob-label">Benign</span>
+          <div class="prob-track"><div class="prob-fill benign" id="prob-benign"></div></div>
+          <span class="prob-val mono" id="prob-benign-val">—</span>
+        </div>
+        <div class="prob-row">
+          <span class="prob-label">Malignant</span>
+          <div class="prob-track"><div class="prob-fill malignant" id="prob-malignant"></div></div>
+          <span class="prob-val mono" id="prob-malignant-val">—</span>
+        </div>
+
+        <!-- "Vital signs" ECG-like signature -->
+        <div class="ecg-strip">
+          <svg id="ecg" viewBox="0 0 400 60" preserveAspectRatio="none">
+            <path id="ecg-path" d="M0 30 L400 30" />
+          </svg>
+          <span class="ecg-label mono">CONFIDENCE SIGNATURE</span>
+        </div>
+      </div>
+
+      <!-- Lesion metrics -->
+      <div class="card metrics-card">
+        <div class="card-header">
+          <span class="card-tag">06 · MORPHOMETRY</span>
+          <span class="card-title">Lesion Descriptors</span>
+        </div>
+
+        <div class="metric-grid">
+          <div class="metric">
+            <span class="metric-key mono">AREA</span>
+            <span class="metric-val" id="m-area">—</span>
+            <span class="metric-unit mono">px² <span id="m-area-pct" class="muted">—</span></span>
+          </div>
+          <div class="metric">
+            <span class="metric-key mono">CENTROID</span>
+            <span class="metric-val" id="m-centroid">—</span>
+            <span class="metric-unit mono">x , y</span>
+          </div>
+          <div class="metric">
+            <span class="metric-key mono">COMPACTNESS</span>
+            <span class="metric-val" id="m-compact">—</span>
+            <span class="metric-unit mono">1.0 = perfect circle</span>
+          </div>
+          <div class="metric">
+            <span class="metric-key mono">IRREGULARITY</span>
+            <span class="metric-val" id="m-irreg">—</span>
+            <span class="metric-unit mono">0 = uniform</span>
+          </div>
+        </div>
+
+        <div class="latency mono">
+          <span class="muted">LATENCY</span>
+          <span id="latency-val">—</span>
+          <span class="muted">REQ</span>
+          <span id="reqid-val">—</span>
+        </div>
+      </div>
+
+      <!-- Disclaimer -->
+      <div class="card disclaimer-card">
+        <div class="disc-icon">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 9v4M12 17h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
+                  stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="disc-title">Research-grade tool</div>
+          <div class="disc-text">Outputs are decision-support signals, not diagnoses.
+          Final interpretation must be performed by a qualified radiologist.</div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <footer class="footer mono">
+    <span>OncoVision v0.1 · ViT-UNet hybrid · Multi-task: segmentation + classification + XAI</span>
+    <span id="footer-time"></span>
+  </footer>
+</div>
+
+<!-- Loading overlay -->
+<div class="loader" id="loader">
+  <div class="loader-inner">
+    <div class="loader-ring"></div>
+    <div class="loader-text mono">ANALYZING<br/><span id="loader-step">Encoding patches…</span></div>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
